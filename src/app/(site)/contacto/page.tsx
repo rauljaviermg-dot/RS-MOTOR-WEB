@@ -107,6 +107,14 @@ export default async function ContactoPage({
           <form action={sendContactMessage} className="flex flex-col gap-4">
             <input
               type="text"
+              name="web"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
+            <input
+              type="text"
               name="nombre"
               placeholder="Nombre"
               required
@@ -121,6 +129,7 @@ export default async function ContactoPage({
             />
             <textarea
               name="mensaje"
+              maxLength={1500}
               placeholder="Mensaje"
               rows={4}
               className="rounded-md border border-rs-gray-light bg-rs-gray px-4 py-3 text-white placeholder:text-rs-muted focus:border-rs-red focus:outline-none"

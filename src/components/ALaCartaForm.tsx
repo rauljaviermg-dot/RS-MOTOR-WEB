@@ -31,6 +31,14 @@ export default function ALaCartaForm() {
 
   return (
     <form ref={formRef} action={sendALaCartaRequest} className="flex flex-col gap-6">
+      <input
+        type="text"
+        name="web"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
       <div>
         <p className="text-xs text-rs-muted">
           Paso {paso} de {TOTAL_PASOS}

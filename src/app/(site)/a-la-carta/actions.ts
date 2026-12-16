@@ -2,6 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { firebaseAdminConfigured, getAdminDb } from "@/lib/firebase/admin";
+import {
+  MAX_CAMPO,
+  MAX_MENSAJE,
+  MAX_NOMBRE,
+  esSpam,
+  telefonoValido,
+} from "@/lib/antispam";
 
 function campo(formData: FormData, name: string, etiqueta: string) {
   const valor = String(formData.get(name) ?? "").trim();
@@ -13,8 +20,27 @@ export async function sendALaCartaRequest(formData: FormData) {
   const telefono = String(formData.get("telefono") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
 
-  if (!nombre || !telefono) {
+  if (
+    !nombre ||
+    !telefono ||
+    nombre.length > MAX_NOMBRE ||
+    email.length > MAX_CAMPO ||
+    !telefonoValido(telefono)
+  ) {
     redirect("/a-la-carta?error=1");
+  }
+
+  // Todos los campos de texto libre, recortados para que nadie guarde documentos enormes.
+  const libres = ["motorizacion", "marca", "modelo", "color", "extras", "horario"].map(
+    (n) => String(formData.get(n) ?? "").trim(),
+  );
+  if (libres.some((v) => v.length > MAX_MENSAJE)) {
+    redirect("/a-la-carta?error=1");
+  }
+
+  // Spam: se responde "enviado" para no dar pistas al bot, pero no se guarda.
+  if (await esSpam(formData, [nombre, email, ...libres])) {
+    redirect("/a-la-carta?enviado=1");
   }
 
   const detalles = [
