@@ -181,7 +181,11 @@ export async function setCarEstado(
   const snapshot = await db.collection("cars").where("slug", "==", slug).limit(1).get();
 
   if (!snapshot.empty) {
-    await snapshot.docs[0].ref.update({ estado });
+    // vendidoAt permite ordenar los vendidos por fecha de venta (el último vendido primero).
+    await snapshot.docs[0].ref.update({
+      estado,
+      vendidoAt: estado === "vendido" ? Date.now() : null,
+    });
   }
 
   revalidatePath("/");

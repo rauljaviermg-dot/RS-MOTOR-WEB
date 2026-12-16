@@ -16,7 +16,29 @@ type CarDoc = {
   destacado: boolean;
   tipo: "stock" | "transporter";
   estado?: "disponible" | "reservado" | "vendido" | null;
+  createdAt?: number | null;
+  vendidoAt?: number | null;
 };
+
+// Orden del listado: disponibles arriba, reservados después y vendidos al final.
+const RANGO_ESTADO = { disponible: 0, reservado: 1, vendido: 2 } as const;
+
+function ordenarStock(docs: CarDoc[]): CarDoc[] {
+  return [...docs].sort((a, b) => {
+    const ra = RANGO_ESTADO[a.estado ?? "disponible"];
+    const rb = RANGO_ESTADO[b.estado ?? "disponible"];
+    if (ra !== rb) return ra - rb;
+
+    // Entre vendidos: el último vendido primero; los que no tienen fecha de venta
+    // (vendidos antes de esta mejora) van detrás, por fecha de alta.
+    if (ra === 2) {
+      const va = a.vendidoAt ?? 0;
+      const vb = b.vendidoAt ?? 0;
+      if (va !== vb) return vb - va;
+    }
+    return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+  });
+}
 
 function mapDoc(doc: CarDoc): Car {
   return {
@@ -45,7 +67,7 @@ export async function getCars(): Promise<Car[]> {
     const snapshot = await db.collection("cars").orderBy("createdAt", "desc").get();
 
     if (snapshot.empty) return seedCars;
-    return snapshot.docs.map((doc) => mapDoc(doc.data() as CarDoc));
+    return ordenarStock(snapshot.docs.map((doc) => doc.data() as CarDoc)).map(mapDoc);
   } catch (error) {
     console.error("No se pudo leer Firestore, usando datos de ejemplo:", error);
     return seedCars;
